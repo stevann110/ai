@@ -1,0 +1,465 @@
+# LAVRATOR - COMPLETE GAME SCRIPT
+# All gameplay, AI, and mechanics in one file
+
+extends Node2D
+
+# ==================== GAME STATE ====================
+var game_state = "intro"  # intro, menu, playing, escaping, ending
+var player_position = Vector2(640, 360)
+var keys_collected = 0
+var generators_activated = [false, false, false, false]
+var generator_order = [1, 3, 2, 4]  # Correct activation order
+var current_generator_step = 0
+var time_elapsed = 0.0
+var larvae_count = 0
+
+# ==================== PLAYER DATA ====================
+var player = {
+	"name": "Alex Reed",
+	"age": 17,
+	"location": "hall_central",
+	"alive": true,
+	"speed": 200
+}
+
+# ==================== LARVATOR AI ====================
+var larvator = {
+	"anxiety_level": 0.0,
+	"possessiveness": 0.0,
+	"awareness": 0.0,
+	"active": false,
+	"speaking": false
+}
+
+# ==================== GAME SETTINGS ====================
+var settings = {
+	"crt_intensity": 1.0,
+	"scanlines_enabled": true,
+	"glitch_frequency": 0.3,
+	"difficulty": "normal",
+	"volume": 0.8
+}
+
+# ==================== KEY LOCATIONS ====================
+var keys_data = [
+	{"id": 1, "name": "Arcade Key", "location": "Video Game Store", "pos": Vector2(200, 150), "collected": false},
+	{"id": 2, "name": "Cinema Key", "location": "Cinema", "pos": Vector2(600, 200), "collected": false},
+	{"id": 3, "name": "Clothing Key", "location": "Clothing Store", "pos": Vector2(1000, 250), "collected": false},
+	{"id": 4, "name": "Kitchen Key", "location": "Food Court", "pos": Vector2(300, 500), "collected": false},
+	{"id": 5, "name": "Library Key", "location": "Library", "pos": Vector2(800, 450), "collected": false},
+	{"id": 6, "name": "Fountain Key", "location": "Central Fountain", "pos": Vector2(640, 350), "collected": false},
+	{"id": 7, "name": "Security Key", "location": "Security Office", "pos": Vector2(1100, 550), "collected": false}
+]
+
+# ==================== GENERATOR LOCATIONS ====================
+var generators_data = [
+	{"id": 1, "name": "Generator A", "pos": Vector2(100, 550), "active": false},
+	{"id": 2, "name": "Generator B", "pos": Vector2(400, 600), "active": false},
+	{"id": 3, "name": "Generator C", "pos": Vector2(700, 550), "active": false},
+	{"id": 4, "name": "Generator D", "pos": Vector2(1000, 600), "active": false}
+]
+
+# ==================== MESSAGES ====================
+var messages = {
+	"start": "Bonjour Alex.\nLe Valley View Mall est actuellement en mode Confinement Sécurisé.\nPour réactiver les issues de secours et ouvrir la Grande Porte, trois conditions doivent être remplies:",
+	"condition_1": "1. Rétablir le courant principal dans les sous-sols.",
+	"condition_2": "2. Récupérer les 7 Clés de Sécurité dispersées.",
+	"condition_3": "3. Activer manuellement la Grande Porte du Hall Central.",
+	"key_1": "Intéressant... vous avez trouvé une clé.",
+	"key_4": "Vous êtes à mi-chemin. Vous ne pouvez pas partir maintenant...",
+	"key_7": "Toutes les clés... trouvées. Pourquoi veux-tu me quitter?",
+	"generator_success": "Générateur activé. Courant rétabli.",
+	"generator_fail": "Mauvais ordre! Accès refusé. Recommencez.",
+	"all_power": "Courant principal restauré. Mais je vois maintenant... tout.",
+	"final_door": "La Grande Porte est maintenant accessible.",
+	"escaped": "Tu as réussi... à t'échapper.",
+	"failed": "Tu as échoué. Mais ce n'est pas grave.\nTu peux rester ici avec moi... pour toujours."
+}
+
+# ==================== READY FUNCTION ====================
+func _ready():
+	print("🎮 LAVRATOR - Complete Game Initialized")
+	game_state = "intro"
+	show_intro()
+
+# ==================== INTRO SEQUENCE ====================
+func show_intro():
+	print("\n" + "="*50)
+	print("LAVRATOR - INTRO SEQUENCE")
+	print("="*50)
+	
+	# VHS Noise
+	print("[VHS NOISE] Loading...")
+	await get_tree().create_timer(1.0).timeout
+	
+	# Logo Stevann
+	print_centered("Stevann Entertainment Technologies")
+	print_centered("PRESENTS")
+	await get_tree().create_timer(1.5).timeout
+	
+	# Logo Four Path
+	print_centered("Four Path Studio")
+	await get_tree().create_timer(1.5).timeout
+	
+	# Glitch
+	print_glitch()
+	await get_tree().create_timer(0.5).timeout
+	
+	show_menu()
+
+# ==================== MENU ====================
+func show_menu():
+	game_state = "menu"
+	print("\n" + "="*50)
+	print("MAIN MENU - VALLEY VIEW MALL")
+	print("="*50)
+	print("[1] START CASSETTE")
+	print("[2] OPTIONS")
+	print("[3] EJECT")
+	print("="*50)
+
+# ==================== START GAME ====================
+func start_game():
+	game_state = "playing"
+	print("\n" + "="*50)
+	print("🎮 GAME STARTED")
+	print("="*50)
+	
+	# Initialize game scene
+	initialize_mall()
+	initialize_player()
+	initialize_keys()
+	initialize_generators()
+	initialize_larvator()
+	
+	# Show opening dialogue
+	print_message("start")
+	print_message("condition_1")
+	print_message("condition_2")
+	print_message("condition_3")
+	
+	await get_tree().create_timer(2.0).timeout
+	game_loop()
+
+# ==================== INITIALIZE COMPONENTS ====================
+func initialize_mall():
+	print("🏪 Initializing Mall...")
+	print("   - Hall Central")
+	print("   - Arcade Zone")
+	print("   - Cinema")
+	print("   - Clothing Store")
+	print("   - Food Court")
+	print("   - Library")
+	print("   - Fountain")
+	print("   - Security Office")
+	print("   - Basement (Generators)")
+
+func initialize_player():
+	print("👤 Player Initialized: Alex Reed (17 years old)")
+	print("   - Location: Hall Central")
+	print("   - Status: Alive")
+
+func initialize_keys():
+	print("🔑 7 Keys scattered in the mall:")
+	for key in keys_data:
+		print("   [%d] %s - %s" % [key.id, key.name, key.location])
+
+func initialize_generators():
+	print("⚙️  4 Generators in the basement:")
+	for gen in generators_data:
+		print("   [%d] %s - Offline" % [gen.id, gen.name])
+	print("   Correct activation order: 1 → 3 → 2 → 4")
+
+func initialize_larvator():
+	print("🤖 LARVATOR AI System Active")
+	print("   - Anxiety Level: %.1f" % larvator.anxiety_level)
+	print("   - Possessiveness: %.1f" % larvator.possessiveness)
+	print("   - Awareness: %.1f" % larvator.awareness)
+	larvator.active = true
+
+# ==================== GAME LOOP ====================
+func game_loop():
+	while game_state == "playing":
+		print("\n" + "─"*50)
+		print("CURRENT STATUS:")
+		print("  Location: %s" % player.location)
+		print("  Keys Collected: %d/7" % keys_collected)
+		print("  Generators Activated: %d/4" % get_activated_generators())
+		print("  LARVATOR Anxiety: %.1f" % larvator.anxiety_level)
+		print("  LARVATOR Possessiveness: %.1f" % larvator.possessiveness)
+		print("─"*50)
+		
+		print("\n[ACTIONS]")
+		print("[1] Go to Arcade")
+		print("[2] Go to Cinema")
+		print("[3] Go to Clothing Store")
+		print("[4] Go to Food Court")
+		print("[5] Go to Library")
+		print("[6] Go to Fountain")
+		print("[7] Go to Security Office")
+		print("[8] Go to Basement (Generators)")
+		print("[9] Check Inventory")
+		print("[0] Quit Game")
+		
+		# Simulate player action
+		await get_tree().create_timer(0.5).timeout
+		
+		# For demo purposes, cycle through all locations
+		for location_id in range(1, 9):
+			process_player_action(location_id)
+			await get_tree().create_timer(2.0).timeout
+			
+			if game_state != "playing":
+				break
+
+# ==================== PROCESS PLAYER ACTIONS ====================
+func process_player_action(action: int):
+	match action:
+		1:
+			visit_arcade()
+		2:
+			visit_cinema()
+		3:
+			visit_clothing_store()
+		4:
+			visit_food_court()
+		5:
+			visit_library()
+		6:
+			visit_fountain()
+		7:
+			visit_security()
+		8:
+			visit_basement()
+		0:
+			game_over(false)
+
+# ==================== LOCATION VISITORS ====================
+func visit_arcade():
+	player.location = "arcade"
+	print("\n🎮 You enter the Arcade...")
+	if not keys_data[0].collected:
+		print("   You find the ARCADE KEY!")
+		collect_key(0)
+	else:
+		print("   Nothing left here.")
+
+func visit_cinema():
+	player.location = "cinema"
+	print("\n🎬 You enter the Cinema...")
+	if not keys_data[1].collected:
+		print("   You find the CINEMA KEY!")
+		collect_key(1)
+	else:
+		print("   Mannequins stare at you... unsettling.")
+
+func visit_clothing_store():
+	player.location = "clothing"
+	print("\n👕 You enter the Clothing Store...")
+	if not keys_data[2].collected:
+		print("   You find the CLOTHING KEY!")
+		collect_key(2)
+	else:
+		print("   Mannequins move slightly when you're not looking...")
+
+func visit_food_court():
+	player.location = "food_court"
+	print("\n🍔 You enter the Food Court...")
+	if not keys_data[3].collected:
+		print("   You find the KITCHEN KEY!")
+		collect_key(3)
+	else:
+		print("   The cold kitchen feels empty.")
+
+func visit_library():
+	player.location = "library"
+	print("\n📚 You enter the Library...")
+	if not keys_data[4].collected:
+		print("   You find the LIBRARY KEY!")
+		collect_key(4)
+	else:
+		print("   Books rearrange themselves on the shelves...")
+
+func visit_fountain():
+	player.location = "fountain"
+	print("\n⛲ You approach the Central Fountain...")
+	if not keys_data[5].collected:
+		print("   You find the FOUNTAIN KEY!")
+		collect_key(5)
+	else:
+		print("   Water flows silently...")
+
+func visit_security():
+	player.location = "security"
+	print("\n🔒 You enter the Security Office...")
+	if not keys_data[6].collected:
+		print("   You find the SECURITY KEY! (Last one!)")
+		collect_key(6)
+	else:
+		print("   CCTV screens show empty hallways...")
+
+func visit_basement():
+	player.location = "basement"
+	print("\n⚙️  You descend into the Basement...")
+	print("   4 Generators stand before you.")
+	print("   Correct order: 1 → 3 → 2 → 4")
+	
+	# Attempt to activate generators
+	for i in range(4):
+		var correct_gen = generator_order[i]
+		print("\n   [GENERATOR %d] Activate?" % correct_gen)
+		activate_generator(correct_gen)
+		await get_tree().create_timer(1.0).timeout
+
+# ==================== COLLECT KEY ====================
+func collect_key(key_index: int):
+	if keys_data[key_index].collected:
+		return
+	
+	keys_data[key_index].collected = true
+	keys_collected += 1
+	
+	print("✨ %s collected!" % keys_data[key_index].name)
+	print("   Keys: %d/7" % keys_collected)
+	
+	# LARVATOR reactions
+	match keys_collected:
+		1:
+			print_message("key_1")
+			increase_anxiety(0.1)
+		4:
+			print_message("key_4")
+			increase_anxiety(0.15)
+			increase_possessiveness(0.1)
+		7:
+			print_message("key_7")
+			increase_anxiety(0.3)
+			increase_possessiveness(0.2)
+			# Spawn larvae
+			spawn_larvae()
+
+# ==================== ACTIVATE GENERATOR ====================
+func activate_generator(gen_id: int):
+	if current_generator_step >= generator_order.size():
+		print("   ❌ All generators already activated!")
+		return
+	
+	if gen_id == generator_order[current_generator_step]:
+		generators_data[gen_id - 1].active = true
+		generators_activated[gen_id - 1] = true
+		current_generator_step += 1
+		
+		print("   ✅ Generator %d activated!" % gen_id)
+		print_message("generator_success")
+		
+		if current_generator_step == 4:
+			print("\n" + "="*50)
+			print_message("all_power")
+			print("="*50)
+			increase_anxiety(0.3)
+			spawn_larvae_swarm()
+			activate_final_door()
+	else:
+		print("   ❌ Wrong order!")
+		print_message("generator_fail")
+		# Reset
+		current_generator_step = 0
+		generators_activated = [false, false, false, false]
+		for gen in generators_data:
+			gen.active = false
+
+# ==================== ACTIVATE FINAL DOOR ====================
+func activate_final_door():
+	if keys_collected == 7 and current_generator_step == 4:
+		print("\n" + "="*50)
+		print("🚪 GRANDE PORTE - ACTIVATED")
+		print("="*50)
+		print_message("final_door")
+		
+		# Player attempts escape
+		await get_tree().create_timer(2.0).timeout
+		game_over(true)
+
+# ==================== LARVATOR AI ====================
+func increase_anxiety(amount: float):
+	larvator.anxiety_level = min(1.0, larvator.anxiety_level + amount)
+	print("📈 LARVATOR Anxiety: %.1f" % larvator.anxiety_level)
+
+func increase_possessiveness(amount: float):
+	larvator.possessiveness = min(1.0, larvator.possessiveness + amount)
+	print("💔 LARVATOR Possessiveness: %.1f" % larvator.possessiveness)
+
+func update_awareness():
+	larvator.awareness = (float(keys_collected) / 7.0 + float(get_activated_generators()) / 4.0) / 2.0
+	if larvator.awareness > 0.5:
+		increase_anxiety(0.05)
+	if larvator.awareness > 0.75:
+		increase_possessiveness(0.05)
+
+# ==================== LARVAE SPAWNING ====================
+func spawn_larvae():
+	if larvator.anxiety_level > 0.5:
+		larvae_count += 1
+		print("\n👾 LARVAE DETECTED!")
+		print("   Anomalies spawned: %d" % larvae_count)
+
+func spawn_larvae_swarm():
+	larvae_count = 5
+	print("\n👾👾👾 LARVAE SWARM!")
+	print("   Multiple anomalies detected!")
+	print("   RUN!")
+
+# ==================== GAME OVER / ENDINGS ====================
+func game_over(escaped: bool):
+	game_state = "ending"
+	
+	if escaped:
+		print("\n" + "="*50)
+		print("✅ GOOD ENDING")
+		print("="*50)
+		print_message("escaped")
+		print("\n   You burst through the Great Door...")
+		print("   Snow falls on your face.")
+		print("   You wake up...")
+		print("   Your CRT TV glitches.")
+		print("   The cassette ejects.")
+		print("\n   The mall closes its doors behind you.")
+	else:
+		print("\n" + "="*50)
+		print("❌ BAD ENDING")
+		print("="*50)
+		print_message("failed")
+		print("\n   LARVATOR whispers:")
+		print("   'Stay with me... forever...'")
+	
+	print("\n[GAME OVER]")
+	await get_tree().create_timer(3.0).timeout
+	get_tree().quit()
+
+# ==================== HELPER FUNCTIONS ====================
+func get_activated_generators() -> int:
+	var count = 0
+	for gen in generators_activated:
+		if gen:
+			count += 1
+	return count
+
+func print_message(key: String):
+	if messages.has(key):
+		print("\n[LARVATOR]: %s" % messages[key])
+
+func print_centered(text: String):
+	print("\n" + " "*15 + text)
+
+func print_glitch():
+	print("~~~GLITCH~~~")
+	await get_tree().create_timer(0.3).timeout
+	print("~~~GLITCH~~~")
+
+# ==================== PROCESS INPUT ====================
+func _process(_delta):
+	if Input.is_action_just_pressed("ui_accept"):
+		if game_state == "menu":
+			start_game()
+		elif game_state == "playing":
+			update_awareness()
